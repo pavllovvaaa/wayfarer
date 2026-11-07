@@ -3,4 +3,4 @@ __pycache__/
 *.pyc
 .env
 .idea/
-.pytest_cache_
+.pytest_cache/
