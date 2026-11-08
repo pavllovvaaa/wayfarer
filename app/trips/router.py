@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, status, HTTPException
 from app.trips.schemas import TripCreate, TripResponse
 
 router = APIRouter(
@@ -21,3 +21,10 @@ async def create_trip(trip: TripCreate):
     trips.append(new_trip)
     next_trip_id += 1
     return new_trip
+
+@router.get("/{trip_id}", response_model=TripResponse)
+async def get_trip(trip_id: int):
+    for trip in trips:
+        if trip.id == trip_id:
+            return trip
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
