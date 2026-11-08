@@ -11,7 +11,7 @@ class TripCreate(BaseModel):
 class TripResponse(BaseModel):
     id: int
     title: str
-    description: str
+    destination: str
     start_date: date
     end_date: date
     description: str | None = None
