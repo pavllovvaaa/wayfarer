@@ -6,7 +6,7 @@ router = APIRouter(
     tags=["Trips"]
 )
 
-trips: list[TripCreate] = []
+trips: list[TripResponse] = []
 
 next_trip_id = 1
 
@@ -27,4 +27,13 @@ async def get_trip(trip_id: int):
     for trip in trips:
         if trip.id == trip_id:
             return trip
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+
+@router.put("/{trip_id}", response_model=TripResponse)
+async def update_trip(trip_id: int, trip_data: TripCreate):
+    for index, trip in enumerate(trips):
+        if trip.id == trip_id:
+            updated_trip = TripResponse(id=trip_id, **trip_data.model_dump())
+            trips[index] = updated_trip
+            return updated_trip
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
