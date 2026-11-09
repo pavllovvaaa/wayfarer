@@ -37,3 +37,11 @@ async def update_trip(trip_id: int, trip_data: TripCreate):
             trips[index] = updated_trip
             return updated_trip
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+
+@router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_trip(trip_id: int):
+    for index, trip in enumerate(trips):
+        if trip.id == trip_id:
+            trips.pop(index)
+            return
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
