@@ -14,33 +14,36 @@ def get_trips(db: Session = Depends(get_db)):
     return db.query(models.Trip).all()
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
-async def create_trip(trip: TripCreate):
-    global next_trip_id
-    new_trip = TripResponse(id=next_trip_id, **trip.model_dump())
-    trips.append(new_trip)
-    next_trip_id += 1
+def create_trip(trip_data: TripCreate, db: Session = Depends(get_db)):
+    new_trip = models.Trip(**trip_data.model_dump())
+    db.add(new_trip)
+    db.commit()
+    db.refresh(new_trip)
     return new_trip
 
 @router.get("/{trip_id}", response_model=TripResponse)
-async def get_trip(trip_id: int):
-    for trip in trips:
-        if trip.id == trip_id:
-            return trip
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+def get_trip(trip_id: int, db: Session = Depends(get_db)):
+    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    return trip
 
 @router.put("/{trip_id}", response_model=TripResponse)
-async def update_trip(trip_id: int, trip_data: TripCreate):
-    for index, trip in enumerate(trips):
-        if trip.id == trip_id:
-            updated_trip = TripResponse(id=trip_id, **trip_data.model_dump())
-            trips[index] = updated_trip
-            return updated_trip
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+def update_trip(trip_id: int, trip_data: TripCreate, db: Session = Depends(get_db)):
+    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    for key, value in trip_data.model_dump().items():
+        setattr(trip, key, value)
+    db.commit()
+    db.refresh(trip)
+    return trip
 
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_trip(trip_id: int):
-    for index, trip in enumerate(trips):
-        if trip.id == trip_id:
-            trips.pop(index)
-            return
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+def delete_trip(trip_id: int, db: Session = Depends(get_db)):
+    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    db.delete(trip)
+    db.commit()
+    return None

@@ -28,5 +28,5 @@ class Trip(Base):
     )
     description: Mapped[str | None] = mapped_column(
         Text,
-        nullable=False
+        nullable=True
     )
