@@ -1,18 +1,17 @@
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, status, HTTPException, Depends
 from app.trips.schemas import TripCreate, TripResponse
+from app.trips import models
+from app.core.database import get_db
+from sqlalchemy.orm import Session
 
 router = APIRouter(
     prefix="/trips",
     tags=["Trips"]
 )
 
-trips: list[TripResponse] = []
-
-next_trip_id = 1
-
 @router.get("/", response_model=list[TripResponse])
-async def get_trips():
-    return trips
+def get_trips(db: Session = Depends(get_db)):
+    return db.query(models.Trip).all()
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 async def create_trip(trip: TripCreate):
