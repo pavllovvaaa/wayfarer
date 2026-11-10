@@ -9,7 +9,7 @@ class TripCreate(BaseModel):
     description: str | None = None
 
 class TripResponse(BaseModel):
-    model_cofig=ConfigDict(from_attributes=True)
+    model_config=ConfigDict(from_attributes=True)
     id: int
     title: str
     destination: str
