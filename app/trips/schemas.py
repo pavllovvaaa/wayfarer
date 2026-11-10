@@ -1,5 +1,5 @@
 from datetime import date
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 class TripCreate(BaseModel):
     title: str = Field(min_length=2, max_length=100)
@@ -9,6 +9,7 @@ class TripCreate(BaseModel):
     description: str | None = None
 
 class TripResponse(BaseModel):
+    model_cofig=ConfigDict(from_attributes=True)
     id: int
     title: str
     destination: str
