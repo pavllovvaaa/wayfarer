@@ -118,3 +118,16 @@ def test_trip_not_found(client):
 
     assert response.status_code == 404
     assert response.json()['detail'] == 'Trip not found'
+
+def test_create_trip_invalid_data(client):
+    response = client.post(
+        '/trips/',
+        json={
+            'title': 'A',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-15',
+            'description': 'Обновленная поездка'
+        })
+
+    assert response.status_code == 422
