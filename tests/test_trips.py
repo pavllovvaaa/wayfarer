@@ -112,3 +112,9 @@ def test_delete_trip(client):
     get_response = client.get(f'/trips/{trip_id}')
 
     assert get_response.status_code == 404
+
+def test_trip_not_found(client):
+    response = client.get('/trips/9999')
+
+    assert response.status_code == 404
+    assert response.json()['detail'] == 'Trip not found'
