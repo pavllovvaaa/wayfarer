@@ -91,3 +91,24 @@ def test_update_trip(client):
     assert data['start_date'] == '2027-07-01'
     assert data['end_date'] == '2027-07-15'
     assert data['description'] == 'Обновленная поездка'
+
+def test_delete_trip(client):
+    create_response = client.post(
+        '/trips/',
+        json={
+            'title': 'Большой отпуск',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-15',
+            'description': 'Обновленная поездка'
+        })
+
+    trip_id = create_response.json()['id']
+
+    delete_response = client.delete(f'/trips/{trip_id}')
+
+    assert delete_response.status_code == 204
+
+    get_response = client.get(f'/trips/{trip_id}')
+
+    assert get_response.status_code == 404
