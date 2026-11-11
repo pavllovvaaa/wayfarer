@@ -16,3 +16,4 @@ sqlalchemy
 alembic
 pytest
 httpx
+pytest-cov
