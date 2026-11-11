@@ -5,8 +5,8 @@ def test_create_trip(client):
     response = client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
-        'start_date': '2027-01-06',
-        'end_date': '2027-10-06',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
         'description': 'Летняя поездка'
     })
     assert response.status_code == 201
@@ -16,16 +16,16 @@ def test_create_trip(client):
     assert data['id'] is not None
     assert data['title'] == 'Отпуск'
     assert data['destination'] == 'Италия'
-    assert data['start_date'] == '2027-01-06'
-    assert data['end_date'] == '2027-10-06'
+    assert data['start_date'] == '2027-06-01'
+    assert data['end_date'] == '2027-06-10'
     assert data['description'] == 'Летняя поездка'
 
 def test_get_trips(client):
     client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
-        'start_date': '2027-01-06',
-        'end_date': '2027-10-06',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-01',
         'description': 'Летняя поездка'
     })
 
@@ -43,8 +43,8 @@ def test_get_trip(client):
     create_response = client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
-        'start_date': '2027-01-06',
-        'end_date': '2027-10-06',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
         'description': 'Летняя поездка'
     })
 
@@ -59,3 +59,35 @@ def test_get_trip(client):
     assert data['id'] == trip_id
     assert data['title'] == 'Отпуск'
     assert data['destination'] == 'Италия'
+
+def test_update_trip(client):
+    create_response = client.post('/trips/', json={
+        'title': 'Отпуск',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летняя поездка'
+    })
+
+    trip_id = create_response.json()['id']
+
+    update_response = client.put(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'Большой отпуск',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-15',
+            'description': 'Обновленная поездка'
+        })
+
+    assert update_response.status_code == 200
+
+    data = update_response.json()
+
+    assert data['id'] == trip_id
+    assert data['title'] == 'Большой отпуск'
+    assert data['destination'] == 'Франция'
+    assert data['start_date'] == '2027-07-01'
+    assert data['end_date'] == '2027-07-15'
+    assert data['description'] == 'Обновленная поездка'
