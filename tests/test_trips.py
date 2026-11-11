@@ -96,11 +96,11 @@ def test_delete_trip(client):
     create_response = client.post(
         '/trips/',
         json={
-            'title': 'Большой отпуск',
-            'destination': 'Франция',
-            'start_date': '2027-07-01',
-            'end_date': '2027-07-15',
-            'description': 'Обновленная поездка'
+            'title': 'Отпуск',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Летняя поездка поездка'
         })
 
     trip_id = create_response.json()['id']
@@ -125,9 +125,27 @@ def test_create_trip_invalid_data(client):
         json={
             'title': 'A',
             'destination': 'Франция',
-            'start_date': '2027-07-01',
-            'end_date': '2027-07-15',
-            'description': 'Обновленная поездка'
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Летняя поездка поездка'
         })
 
     assert response.status_code == 422
+
+def test_update_trip_not_found(client):
+    response = client.put(
+        '/trips/9999',
+        json={
+            'title': 'Новая поездка',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-10',
+            'description': 'Отпуск'
+        })
+
+    assert response.status_code == 404
+
+def test_delete_trip_not_found(client):
+    response = client.delete('/trips/9999')
+
+    assert response.status_code == 404
