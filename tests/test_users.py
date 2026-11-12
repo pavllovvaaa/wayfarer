@@ -25,3 +25,14 @@ def test_register_duplicate_email(client):
     assert first_response.status_code == 201
     assert second_response.status_code == 400
     assert second_response.json()['detail'] == 'Email already registered'
+
+def test_register_invalid_email(client):
+    response = client.post(
+        '/auth/register',
+        json={
+            'email': 'not-an-email',
+            'password': 'Password123'
+        }
+    )
+
+    assert response.status_code == 422
