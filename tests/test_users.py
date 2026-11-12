@@ -12,3 +12,16 @@ def test_register_user(client):
     assert response.json()['is_active'] is True
     assert 'hashed_password' not in response.json()
     assert 'password' not in response.json()
+
+def test_register_duplicate_email(client):
+    user_data = {
+        'email': 'duplicate@example.com',
+        'password': 'Password123'
+    }
+
+    first_response = client.post('/auth/register', json=user_data)
+    second_response = client.post('/auth/register', json=user_data)
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 400
+    assert second_response.json()['detail'] == 'Email already registered'
