@@ -4,6 +4,7 @@ from sqlalchemy import pool
 from alembic import context
 from app.core.database import Base, DATABASE_URL
 from app.trips import models
+from app.users import models as user_models
 
 config=context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace('%','%%'))
