@@ -47,3 +47,44 @@ def test_register_short_password(client):
     )
 
     assert response.status_code == 422
+
+def test_login_user(client):
+    client.post(
+        '/auth/register',
+        json={
+            'email': 'login@example.com',
+            'password': 'Password123'
+        }
+    )
+
+    response = client.post(
+        '/auth/login',
+        json={
+            'email': 'login@example.com',
+            'password': 'Password123'
+        }
+    )
+
+    assert response.status_code == 200
+    assert 'access_token' in response.json()
+    assert response.json()['token_type'] == 'bearer'
+
+def test_login_wrong_password(client):
+    client.post(
+        '/auth/register',
+        json={
+            'email': 'wrongpass@example.com',
+            'password': 'Password123'
+        }
+    )
+
+    response = client.post(
+        '/auth/login',
+        json={
+            'email': 'wrongpass@example.com',
+            'password': 'WrongPassword123'
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()['detail'] == 'Incorrect email or password'
