@@ -59,8 +59,8 @@ def test_login_user(client):
 
     response = client.post(
         '/auth/login',
-        json={
-            'email': 'login@example.com',
+        data={
+            'username': 'login@example.com',
             'password': 'Password123'
         }
     )
@@ -80,8 +80,8 @@ def test_login_wrong_password(client):
 
     response = client.post(
         '/auth/login',
-        json={
-            'email': 'wrongpass@example.com',
+        data={
+            'username': 'wrongpass@example.com',
             'password': 'WrongPassword123'
         }
     )
