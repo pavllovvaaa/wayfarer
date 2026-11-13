@@ -88,3 +88,46 @@ def test_login_wrong_password(client):
 
     assert response.status_code == 401
     assert response.json()['detail'] == 'Incorrect email or password'
+
+def test_get_current_user(client):
+    client.post(
+        '/auth/register',
+        json={
+            'email': 'me@example.com',
+            'password': 'Password123'
+        }
+    )
+
+    login_response = client.post(
+        '/auth/login',
+        data={
+            'username': 'me@example.com',
+            'password': 'Password123'
+        }
+    )
+
+    token = login_response.json()['access_token']
+
+    response = client.get(
+        '/auth/me',
+        headers={
+            'Authorization': f'Bearer {token}'
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.json()['email'] == 'me@example.com'
+    assert 'hashed_password' not in response.json()
+
+def test_get_current_user_without_token(client):
+    response = client.get('/auth/me')
+
+    assert response.status_code == 401
+
+def test_get_current_user_invalid_token(client):
+    response = client.get(
+        '/auth/me',
+        headers={'Authorization': 'Bearer invalid-token'}
+    )
+
+    assert response.status_code == 401
