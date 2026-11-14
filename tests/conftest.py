@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.main import app
 from app.trips import models
+from app.users import models as user_models
 
 SQLALCHEMY_DATABASE_URL = 'sqlite://'
 
@@ -31,3 +32,25 @@ def client():
 
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
+
+@pytest.fixture
+def auth_headers(client):
+    user_data= {
+        'email': 'test@example.com',
+        'password': 'Password123'
+    }
+    register_response = client.post(
+        '/auth/register',
+        json=user_data)
+
+    assert register_response.status_code == 201
+
+    login_response = client.post('/auth/login', data={
+        'username': user_data['email'],
+        'password': user_data['password']
+    })
+
+    assert login_response.status_code == 200
+
+    token = login_response.json()['access_token']
+    return {'Authorization': f'Bearer {token}'}

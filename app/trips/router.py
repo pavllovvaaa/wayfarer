@@ -1,8 +1,11 @@
+from coverage.misc import first
 from fastapi import APIRouter, status, HTTPException, Depends
 from app.trips.schemas import TripCreate, TripResponse
 from app.trips import models
 from app.core.database import get_db
 from sqlalchemy.orm import Session
+from app.users.dependencies import get_current_user
+from app.users.models import User
 
 router = APIRouter(
     prefix="/trips",
@@ -10,27 +13,27 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=list[TripResponse])
-def get_trips(db: Session = Depends(get_db)):
-    return db.query(models.Trip).all()
+def get_trips(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return db.query(models.Trip).filter(models.Trip.user_id == current_user.id).all()
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
-def create_trip(trip_data: TripCreate, db: Session = Depends(get_db)):
-    new_trip = models.Trip(**trip_data.model_dump())
+def create_trip(trip_data: TripCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    new_trip = models.Trip(**trip_data.model_dump(), user_id=current_user.id)
     db.add(new_trip)
     db.commit()
     db.refresh(new_trip)
     return new_trip
 
 @router.get("/{trip_id}", response_model=TripResponse)
-def get_trip(trip_id: int, db: Session = Depends(get_db)):
-    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+def get_trip(trip_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    trip= db.query(models.Trip).filter(models.Trip.id == trip_id, models.Trip.user_id == current_user.id).first()
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     return trip
 
 @router.put("/{trip_id}", response_model=TripResponse)
-def update_trip(trip_id: int, trip_data: TripCreate, db: Session = Depends(get_db)):
-    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+def update_trip(trip_id: int, trip_data: TripCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    trip= db.query(models.Trip).filter(models.Trip.id == trip_id, models.Trip.user_id == current_user.id).first()
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     for key, value in trip_data.model_dump().items():
@@ -40,8 +43,8 @@ def update_trip(trip_id: int, trip_data: TripCreate, db: Session = Depends(get_d
     return trip
 
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_trip(trip_id: int, db: Session = Depends(get_db)):
-    trip= db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+def delete_trip(trip_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    trip=  db.query(models.Trip).filter(models.Trip.id == trip_id, models.Trip.user_id == current_user.id).first()
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     db.delete(trip)

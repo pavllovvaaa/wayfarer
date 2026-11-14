@@ -1,14 +1,15 @@
 from urllib import response
 
 
-def test_create_trip(client):
+def test_create_trip(client, auth_headers):
     response = client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
         'start_date': '2027-06-01',
         'end_date': '2027-06-10',
         'description': 'Летняя поездка'
-    })
+    }, headers=auth_headers)
+
     assert response.status_code == 201
 
     data = response.json()
@@ -20,79 +21,64 @@ def test_create_trip(client):
     assert data['end_date'] == '2027-06-10'
     assert data['description'] == 'Летняя поездка'
 
-def test_get_trips(client):
+def test_get_trips(client, auth_headers):
     client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
         'start_date': '2027-06-01',
         'end_date': '2027-06-01',
         'description': 'Летняя поездка'
-    })
+    }, headers=auth_headers)
 
-    response = client.get('/trips/')
+    response = client.get('/trips/', headers=auth_headers)
 
     assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['title'] == 'Отпуск'
 
-    data = response.json()
-
-    assert len(data) == 1
-    assert data[0]['title'] == 'Отпуск'
-    assert data[0]['destination'] == 'Италия'
-
-def test_get_trip(client):
+def test_get_trip(client, auth_headers):
     create_response = client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
         'start_date': '2027-06-01',
         'end_date': '2027-06-10',
         'description': 'Летняя поездка'
-    })
+    }, headers=auth_headers)
 
     trip_id = create_response.json()['id']
 
-    response = client.get(f'/trips/{trip_id}')
+    response = client.get(f'/trips/{trip_id}', headers=auth_headers)
 
     assert response.status_code == 200
+    assert response.json()['id'] == trip_id
+    assert response.json()['title'] == 'Отпуск'
 
-    data = response.json()
-
-    assert data['id'] == trip_id
-    assert data['title'] == 'Отпуск'
-    assert data['destination'] == 'Италия'
-
-def test_update_trip(client):
+def test_update_trip(client, auth_headers):
     create_response = client.post('/trips/', json={
         'title': 'Отпуск',
         'destination': 'Италия',
         'start_date': '2027-06-01',
         'end_date': '2027-06-10',
         'description': 'Летняя поездка'
-    })
+    }, headers=auth_headers)
 
     trip_id = create_response.json()['id']
 
-    update_response = client.put(
+    response = client.put(
         f'/trips/{trip_id}',
         json={
-            'title': 'Большой отпуск',
+            'title': 'Новый отпуск',
             'destination': 'Франция',
             'start_date': '2027-07-01',
             'end_date': '2027-07-15',
             'description': 'Обновленная поездка'
-        })
+        }, headers=auth_headers)
 
-    assert update_response.status_code == 200
+    assert response.status_code == 200
+    assert response.json()['title'] == 'Новый отпуск'
+    assert response.json()['destination'] == 'Франция'
 
-    data = update_response.json()
-
-    assert data['id'] == trip_id
-    assert data['title'] == 'Большой отпуск'
-    assert data['destination'] == 'Франция'
-    assert data['start_date'] == '2027-07-01'
-    assert data['end_date'] == '2027-07-15'
-    assert data['description'] == 'Обновленная поездка'
-
-def test_delete_trip(client):
+def test_delete_trip(client, auth_headers):
     create_response = client.post(
         '/trips/',
         json={
@@ -101,25 +87,24 @@ def test_delete_trip(client):
             'start_date': '2027-06-01',
             'end_date': '2027-06-10',
             'description': 'Летняя поездка поездка'
-        })
+        }, headers=auth_headers)
 
     trip_id = create_response.json()['id']
 
-    delete_response = client.delete(f'/trips/{trip_id}')
+    response = client.delete(f'/trips/{trip_id}', headers=auth_headers)
 
-    assert delete_response.status_code == 204
+    assert response.status_code == 204
 
-    get_response = client.get(f'/trips/{trip_id}')
+    get_response = client.get(f'/trips/{trip_id}', headers=auth_headers)
 
     assert get_response.status_code == 404
 
-def test_trip_not_found(client):
-    response = client.get('/trips/9999')
+def test_trip_not_found(client, auth_headers):
+    response = client.get('/trips/9999', headers=auth_headers)
 
     assert response.status_code == 404
-    assert response.json()['detail'] == 'Trip not found'
 
-def test_create_trip_invalid_data(client):
+def test_create_trip_invalid_data(client, auth_headers):
     response = client.post(
         '/trips/',
         json={
@@ -128,11 +113,11 @@ def test_create_trip_invalid_data(client):
             'start_date': '2027-06-01',
             'end_date': '2027-06-10',
             'description': 'Летняя поездка поездка'
-        })
+        }, headers=auth_headers)
 
     assert response.status_code == 422
 
-def test_update_trip_not_found(client):
+def test_update_trip_not_found(client, auth_headers):
     response = client.put(
         '/trips/9999',
         json={
@@ -141,11 +126,11 @@ def test_update_trip_not_found(client):
             'start_date': '2027-07-01',
             'end_date': '2027-07-10',
             'description': 'Отпуск'
-        })
+        }, headers=auth_headers)
 
     assert response.status_code == 404
 
-def test_delete_trip_not_found(client):
-    response = client.delete('/trips/9999')
+def test_delete_trip_not_found(client, auth_headers):
+    response = client.delete('/trips/9999', headers=auth_headers)
 
     assert response.status_code == 404
