@@ -13,8 +13,17 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=list[TripResponse])
-def get_trips(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return db.query(models.Trip).filter(models.Trip.user_id == current_user.id).all()
+def get_trips(
+        destination: str | None=None,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)):
+
+    query = db.query(models.Trip).filter(models.Trip.user_id == current_user.id)
+
+    if destination:
+        query=query.filter(models.Trip.destination == destination)
+
+    return query
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(trip_data: TripCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

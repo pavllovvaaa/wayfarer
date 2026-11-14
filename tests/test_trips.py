@@ -134,3 +134,26 @@ def test_delete_trip_not_found(client, auth_headers):
     response = client.delete('/trips/9999', headers=auth_headers)
 
     assert response.status_code == 404
+
+def test_get_trips_by_destination(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title':'Отпуск в Италии',
+        'destination':'Италия',
+        'start_date':'2027-06-01',
+        'end_date':'2027-06-10',
+        'description':'Поездка в Рио'
+    }, headers=auth_headers)
+
+    client.post('/trips/', json={
+        'title': 'Отпуск во Франции',
+        'destination': 'Франция',
+        'start_date': '2027-07-01',
+        'end_date': '2027-07-10',
+        'description': 'Поездка в Париж'
+    })
+
+    response = client.get('/trips/?destination=Италия', headers=auth_headers)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['destination']=='Италия'
