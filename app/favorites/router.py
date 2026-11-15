@@ -1,0 +1,56 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from app.core.database import get_db
+from app.users.dependencies import get_current_user
+from app.users.models import User
+from app.trips.models import Trip
+from app.favorites.models import Favorite
+from app.favorites.schemas import FavoriteResponse
+
+router = APIRouter(
+    prefix="/favorites",
+    tags=["Favorites"]
+)
+
+@router.post(
+    "/{trip_id}",
+    response_model=FavoriteResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def add_favorite(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    trip = db.query(Trip).filter(
+        Trip.id == trip_id,
+        Trip.user_id == current_user.id
+    ).first()
+
+    if trip is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    existing_favorite = db.query(Favorite).filter(
+        Favorite.user_id == current_user.id,
+        Favorite.trip_id == trip_id
+    ).first()
+
+    if existing_favorite:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Trip is already in favorites"
+        )
+
+    new_favorite = Favorite(
+        user_id=current_user.id,
+        trip_id=trip_id
+    )
+
+    db.add(new_favorite)
+    db.commit()
+    db.refresh(new_favorite)
+
+    return new_favorite
