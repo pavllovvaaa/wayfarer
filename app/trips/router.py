@@ -1,5 +1,5 @@
 from datetime import date
-from fastapi import APIRouter, status, HTTPException, Depends
+from fastapi import APIRouter, status, HTTPException, Depends, Query
 from app.trips.schemas import TripCreate, TripResponse
 from app.trips import models
 from app.core.database import get_db
@@ -17,8 +17,8 @@ def get_trips(
         destination: str | None=None,
         start_date_from: date | None= None,
         start_date_to: date | None = None,
-        limit: int = 10,
-        skip: int = 0,
+        limit: int = Query(default=10, ge=1, le=100),
+        skip: int = Query(default=0, ge=0),
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)):
 

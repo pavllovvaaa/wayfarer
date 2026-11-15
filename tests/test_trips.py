@@ -202,3 +202,22 @@ def test_get_trips_with_pagination(client, auth_headers):
     assert len(response.json()) == 2
     assert response.json()[0]['title'] == 'Поездка 3'
     assert response.json()[1]['title'] == 'Поездка 4'
+
+def test_get_trips_invalid_pagination(client, auth_headers):
+    response_limit_zero = client.get(
+        '/trips/?limit=0',
+        headers=auth_headers
+    )
+
+    response_limit_too_large = client.get(
+        '/trips/?limit=101',
+        headers=auth_headers
+    )
+    response_skip_nagative = client.get(
+        '/trips/?skip=-1',
+        headers=auth_headers
+    )
+
+    assert response_limit_zero.status_code == 422
+    assert response_limit_too_large.status_code == 422
+    assert response_skip_nagative.status_code == 422
