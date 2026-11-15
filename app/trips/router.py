@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.users.dependencies import get_current_user
 from app.users.models import User
 from typing import Literal
+from sqlalchemy import or_
 
 router = APIRouter(
     prefix="/trips",
@@ -16,6 +17,7 @@ router = APIRouter(
 @router.get("/", response_model=list[TripResponse])
 def get_trips(
         destination: str | None=None,
+        search: str | None=None,
         start_date_from: date | None= None,
         start_date_to: date | None = None,
         sort_by: Literal["start_date", "destination", "title"] = "start_date",
@@ -29,6 +31,15 @@ def get_trips(
 
     if destination:
         query=query.filter(models.Trip.destination == destination)
+    if search:
+        search_pattern=f'%{search}%'
+
+        query = query.filter(
+            or_(
+                models.Trip.title.ilike(search_pattern),
+                models.Trip.destination.ilike(search_pattern),
+                models.Trip.description.ilike(search_pattern)
+            ))
     if start_date_from:
         query=query.filter(models.Trip.start_date >= start_date_from)
     if start_date_to:

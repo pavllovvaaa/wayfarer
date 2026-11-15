@@ -300,3 +300,81 @@ def test_get_trips_sorted_by_title_desc(client, auth_headers):
     assert [trip['title'] for trip in response.json()] == [
         'Charlie','Bravo','Alpha'
     ]
+
+def test_search_trips(client, auth_headers):
+    trips = [
+        {
+            'title': 'Италия - мечта',
+            'destination': 'Франция',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Летний отдых'
+        },
+        {
+            'title': 'Летний отпуск',
+            'destination': 'Италия',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-10',
+            'description': 'Море и солнце'
+        },
+        {
+            'title': 'Большое путешествие',
+            'destination': 'Германия',
+            'start_date': '2027-08-01',
+            'end_date': '2027-08-10',
+            'description': 'Хочу посетить Италию'
+        },
+        {
+            'title': 'Зимний отдых',
+            'destination': 'Норвегия',
+            'start_date': '2027-01-01',
+            'end_date': '2027-01-10',
+            'description': 'Снежные горы'
+        }]
+
+    for trip in trips:
+        client.post('/trips/', json=trip, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?search=Итал',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 3
+
+def test_search_trips_with_destination_filter(client, auth_headers):
+    trips=[
+        {
+            'title': 'Летняя поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отдых у моря'
+        },
+        {
+            'title': 'Зимняя поездка',
+            'destination': 'Италия',
+            'start_date': '2027-01-01',
+            'end_date': '2027-01-10',
+            'description': 'Снежные горы'
+        },
+        {
+            'title': 'Летний отпуск',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-10',
+            'description': 'Пляжный отпуск'
+        }]
+
+    for trip in trips:
+        client.post('/trips/', json=trip, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?search=Лет&destination=Италия',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['title']=='Летняя поездка'
