@@ -95,3 +95,96 @@ def test_add_favorite_another_users_trip(client, auth_headers):
     )
 
     assert response.status_code == 404
+
+
+def test_get_favorites(client, auth_headers):
+    first_trip_id = create_test_trip(client, auth_headers)
+
+    second_trip_response = client.post(
+        '/trips/',
+        json={
+            'title': 'Зимний отпуск',
+            'destination': 'Франция',
+            'start_date': '2027-12-01',
+            'end_date': '2027-12-10',
+            'description': 'Зимняя поездка'
+        },
+        headers=auth_headers
+    )
+
+    second_trip_id = second_trip_response.json()['id']
+
+    client.post(
+        f'/favorites/{first_trip_id}',
+        headers=auth_headers
+    )
+
+    client.post(
+        f'/favorites/{second_trip_id}',
+        headers=auth_headers
+    )
+
+    response = client.get(
+        '/favorites/',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+    favorite_ids = [trip['id'] for trip in response.json()]
+
+    assert first_trip_id in favorite_ids
+    assert second_trip_id in favorite_ids
+
+def test_get_favorites_empty(client, auth_headers):
+    response = client.get(
+        '/favorites/',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_get_favorites_only_current_user(client, auth_headers):
+    first_trip_id = create_test_trip(client, auth_headers)
+
+    client.post(
+        f'/favorites/{first_trip_id}',
+        headers=auth_headers
+    )
+
+    second_user = {
+        'email': 'second@example.com',
+        'password': 'Password123'
+    }
+
+    client.post('/auth/register', json=second_user)
+
+    login_response = client.post(
+        '/auth/login',
+        data={
+            'username': second_user['email'],
+            'password': second_user['password']
+        }
+    )
+
+    second_headers = {
+        'Authorization': f"Bearer {login_response.json()['access_token']}"
+    }
+
+    second_trip_id = create_test_trip(client, second_headers)
+
+    client.post(
+        f'/favorites/{second_trip_id}',
+        headers=second_headers
+    )
+
+    response = client.get(
+        '/favorites/',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['id'] == first_trip_id

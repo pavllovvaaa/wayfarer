@@ -6,6 +6,7 @@ from app.users.models import User
 from app.trips.models import Trip
 from app.favorites.models import Favorite
 from app.favorites.schemas import FavoriteResponse
+from app.trips.schemas import TripResponse
 
 router = APIRouter(
     prefix="/favorites",
@@ -54,3 +55,20 @@ def add_favorite(
     db.refresh(new_favorite)
 
     return new_favorite
+
+@router.get(
+    "/",
+    response_model=list[TripResponse]
+)
+def get_favorites(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    favorites = db.query(Trip).join(
+        Favorite,
+        Favorite.trip_id == Trip.id
+    ).filter(
+        Favorite.user_id == current_user.id
+    ).all()
+
+    return favorites
