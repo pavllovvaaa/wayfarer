@@ -221,3 +221,82 @@ def test_get_trips_invalid_pagination(client, auth_headers):
     assert response_limit_zero.status_code == 422
     assert response_limit_too_large.status_code == 422
     assert response_skip_nagative.status_code == 422
+
+def test_get_trips_sorted_by_date(client, auth_headers):
+    client.post('/trips/', json={
+        'title': 'Летняя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-15',
+        'end_date': '2027-06-25',
+        'description': 'Лето'
+    }, headers=auth_headers)
+
+    client.post('/trips/', json={
+        'title': 'Зимняя поездка',
+        'destination': 'Франция',
+        'start_date': '2027-01-10',
+        'end_date': '2027-01-20',
+        'description': 'Зима'
+    }, headers=auth_headers)
+
+    client.post('/trips/', json={
+        'title': 'Осенняя поездка',
+        'destination': 'Германия',
+        'start_date': '2027-09-05',
+        'end_date': '2027-09-15',
+        'description': 'Осень'
+    }, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?sort_by=start_date&sort_order=asc',
+        headers=auth_headers)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 3
+    assert response.json()[0]['title'] =='Зимняя поездка'
+    assert response.json()[1]['title'] == 'Летняя поездка'
+    assert response.json()[2]['title'] == 'Осенняя поездка'
+
+def test_get_trips_sorted_by_destination(client, auth_headers):
+    destinations=['Франция', 'Германия', 'Италия']
+
+    for destination in destinations:
+        client.post('/trips/', json={
+            'title': f'Поездка в {destination}',
+            'destination': destination,
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        }, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?sort_by=destination&sort_order=asc',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert [trip['destination'] for trip in response.json()] == [
+        'Германия','Италия','Франция'
+    ]
+
+def test_get_trips_sorted_by_title_desc(client, auth_headers):
+    titles=['Alpha','Charlie','Bravo']
+
+    for title in titles:
+        client.post('/trips/', json={
+            'title': title,
+            'destination': 'Italy',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        }, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?sort_by=title&sort_order=desc',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert [trip['title'] for trip in response.json()] == [
+        'Charlie','Bravo','Alpha'
+    ]

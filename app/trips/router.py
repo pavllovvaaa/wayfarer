@@ -6,6 +6,7 @@ from app.core.database import get_db
 from sqlalchemy.orm import Session
 from app.users.dependencies import get_current_user
 from app.users.models import User
+from typing import Literal
 
 router = APIRouter(
     prefix="/trips",
@@ -17,6 +18,8 @@ def get_trips(
         destination: str | None=None,
         start_date_from: date | None= None,
         start_date_to: date | None = None,
+        sort_by: Literal["start_date", "destination", "title"] = "start_date",
+        sort_order: Literal["asc", "desc"] = "asc",
         limit: int = Query(default=10, ge=1, le=100),
         skip: int = Query(default=0, ge=0),
         db: Session = Depends(get_db),
@@ -30,6 +33,19 @@ def get_trips(
         query=query.filter(models.Trip.start_date >= start_date_from)
     if start_date_to:
         query=query.filter(models.Trip.start_date <= start_date_to)
+
+    sort_columns={
+        'start_date': models.Trip.start_date,
+        'destination': models.Trip.destination,
+        'title': models.Trip.title
+    }
+
+    sort_column=sort_columns[sort_by]
+
+    if sort_order == "asc":
+        query = query.order_by(sort_column.asc())
+    else:
+        query = query.order_by(sort_column.desc())
 
     return query.offset(skip).limit(limit).all()
 
