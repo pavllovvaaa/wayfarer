@@ -17,6 +17,8 @@ def get_trips(
         destination: str | None=None,
         start_date_from: date | None= None,
         start_date_to: date | None = None,
+        limit: int = 10,
+        skip: int = 0,
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)):
 
@@ -29,7 +31,7 @@ def get_trips(
     if start_date_to:
         query=query.filter(models.Trip.start_date <= start_date_to)
 
-    return query.all()
+    return query.offset(skip).limit(limit).all()
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(trip_data: TripCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

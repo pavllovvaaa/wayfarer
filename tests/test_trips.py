@@ -182,3 +182,23 @@ def test_get_trips_by_date_range(client, auth_headers):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]['title']=='Летняя поездка'
+
+def test_get_trips_with_pagination(client, auth_headers):
+    for i in range(5):
+        client.post('/trips/', json={
+            'title': f'Поездка {i+1}',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Тестовая поездка'
+        }, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?limit=2&skip=2',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    assert response.json()[0]['title'] == 'Поездка 3'
+    assert response.json()[1]['title'] == 'Поездка 4'
