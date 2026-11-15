@@ -188,3 +188,77 @@ def test_get_favorites_only_current_user(client, auth_headers):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]['id'] == first_trip_id
+
+def test_delete_favorite(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    client.post(
+        f'/favorites/{trip_id}',
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f'/favorites/{trip_id}',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 204
+
+    favorites_response = client.get(
+        '/favorites/',
+        headers=auth_headers
+    )
+
+    assert favorites_response.status_code == 200
+    assert favorites_response.json() == []
+
+def test_delete_favorite_not_found(client, auth_headers):
+    response = client.delete(
+        '/favorites/9999',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 404
+
+def test_delete_another_users_favorite(client, auth_headers):
+
+    trip_id = create_test_trip(client, auth_headers)
+
+    client.post(
+        f'/favorites/{trip_id}',
+        headers=auth_headers
+    )
+
+    second_user = {
+        'email': 'second@example.com',
+        'password': 'Password123'
+    }
+
+    client.post('/auth/register', json=second_user)
+
+    login_response = client.post(
+        '/auth/login',
+        data={
+            'username': second_user['email'],
+            'password': second_user['password']
+        }
+    )
+
+    second_headers = {
+        'Authorization': f"Bearer {login_response.json()['access_token']}"
+    }
+
+    response = client.delete(
+        f'/favorites/{trip_id}',
+        headers=second_headers
+    )
+
+    assert response.status_code == 404
+
+    favorites_response = client.get(
+        '/favorites/',
+        headers=auth_headers
+    )
+
+    assert len(favorites_response.json()) == 1
+    assert favorites_response.json()[0]['id'] == trip_id
