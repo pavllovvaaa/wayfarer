@@ -1,4 +1,4 @@
-from coverage.misc import first
+from datetime import date
 from fastapi import APIRouter, status, HTTPException, Depends
 from app.trips.schemas import TripCreate, TripResponse
 from app.trips import models
@@ -15,6 +15,8 @@ router = APIRouter(
 @router.get("/", response_model=list[TripResponse])
 def get_trips(
         destination: str | None=None,
+        start_date_from: date | None= None,
+        start_date_to: date | None = None,
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)):
 
@@ -22,8 +24,12 @@ def get_trips(
 
     if destination:
         query=query.filter(models.Trip.destination == destination)
+    if start_date_from:
+        query=query.filter(models.Trip.start_date >= start_date_from)
+    if start_date_to:
+        query=query.filter(models.Trip.start_date <= start_date_to)
 
-    return query
+    return query.all()
 
 @router.post("/", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
 def create_trip(trip_data: TripCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

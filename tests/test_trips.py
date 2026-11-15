@@ -157,3 +157,28 @@ def test_get_trips_by_destination(client, auth_headers):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]['destination']=='Италия'
+
+def test_get_trips_by_date_range(client, auth_headers):
+    client.post('/trips/', json={
+        'title': 'Летняя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-15',
+        'end_date': '2027-06-25',
+        'description': 'Отпуск'
+    }, headers=auth_headers)
+
+    client.post('/trips/', json={
+        'title': 'Зимняя поездка',
+        'destination': 'Франция',
+        'start_date': '2027-12-25',
+        'end_date': '2027-12-25',
+        'description': 'Зимний отпуск'
+    }, headers=auth_headers)
+
+    response = client.get(
+        '/trips/?start_date_from=2027-06-01&start_date_to=2027-08-31',
+        headers=auth_headers)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['title']=='Летняя поездка'
