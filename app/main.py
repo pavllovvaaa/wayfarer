@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.trips.router import router as trips_router
 from app.users.router import router as auth_router
 from app.favorites.router import router as favorites_router
+from app.comments.router import router as comments_router
 
 app = FastAPI(
     title='Wayfarer API',
@@ -12,6 +13,7 @@ app = FastAPI(
 app.include_router(trips_router)
 app.include_router(auth_router)
 app.include_router(favorites_router)
+app.include_router(comments_router)
 
 @app.get('/')
 async def root():
