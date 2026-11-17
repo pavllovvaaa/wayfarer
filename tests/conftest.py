@@ -7,6 +7,7 @@ from app.core.database import Base, get_db
 from app.main import app
 from app.trips import models
 from app.users import models as user_models
+from app.comments import models as comment_models
 
 SQLALCHEMY_DATABASE_URL = 'sqlite://'
 
