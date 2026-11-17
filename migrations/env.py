@@ -6,6 +6,7 @@ from app.core.database import Base, DATABASE_URL
 from app.trips import models
 from app.users import models as user_models
 from app.favorites import models as favorites_models
+from app.comments import models as comment_models
 
 config=context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace('%','%%'))
