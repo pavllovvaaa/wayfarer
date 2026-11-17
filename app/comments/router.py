@@ -47,3 +47,29 @@ def create_comment(
     db.refresh(comment)
 
     return comment
+
+@router.get(
+    "/{trip_id}",
+    response_model=list[CommentResponse]
+)
+def get_comments(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    trip = db.query(Trip).filter(Trip.id == trip_id).first()
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    comments = (
+        db.query(Comment)
+        .filter(Comment.trip_id == trip_id)
+        .order_by(Comment.created_at.asc())
+        .all()
+    )
+
+    return comments
