@@ -73,3 +73,35 @@ def get_comments(
     )
 
     return comments
+
+@router.put(
+    "/{comment_id}",
+    response_model=CommentResponse
+)
+def update_comment(
+    comment_id: int,
+    comment_data: CommentUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    comment = (
+        db.query(Comment)
+        .filter(
+            Comment.id == comment_id,
+            Comment.user_id == current_user.id
+        )
+        .first()
+    )
+
+    if not comment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Comment not found"
+        )
+
+    comment.text = comment_data.text
+
+    db.commit()
+    db.refresh(comment)
+
+    return comment
