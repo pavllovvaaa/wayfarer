@@ -1,5 +1,31 @@
 from urllib import response
 
+def create_second_user(client):
+    user_data = {
+        'email': 'second@example.com',
+        'password': 'Password123'
+    }
+
+    register_response = client.post(
+        '/auth/register',
+        json=user_data
+    )
+
+    assert register_response.status_code == 201
+
+    login_response = client.post(
+        '/auth/login',
+        data={
+            'username': user_data['email'],
+            'password': user_data['password']
+        }
+    )
+
+    assert login_response.status_code == 200
+
+    token = login_response.json()['access_token']
+
+    return {'Authorization': f'Bearer {token}'}
 
 def test_create_trip(client, auth_headers):
     response = client.post('/trips/', json={
@@ -150,7 +176,7 @@ def test_get_trips_by_destination(client, auth_headers):
         'start_date': '2027-07-01',
         'end_date': '2027-07-10',
         'description': 'Поездка в Париж'
-    })
+    }, headers=auth_headers)
 
     response = client.get('/trips/?destination=Италия', headers=auth_headers)
 
@@ -378,3 +404,108 @@ def test_search_trips_with_destination_filter(client, auth_headers):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]['title']=='Летняя поездка'
+
+def test_get_trips_only_current_user(client, auth_headers):
+    client.post('/trips/', json={
+        'title': 'Поездка первого пользователя',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Первая поездка'
+    }, headers=auth_headers)
+
+    second_auth_headers = create_second_user(client)
+
+    response = client.get(
+        '/trips/',
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_get_other_users_trip(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Моя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летний отпуск'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    second_auth_headers = create_second_user(client)
+
+    response = client.get(
+        f'/trips/{trip_id}',
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+def test_update_other_users_trip(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Моя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летний отпуск'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    second_auth_headers = create_second_user(client)
+
+    response = client.put(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'Чужая поездка',
+            'destination': 'Франция',
+            'start_date': '2027-07-01',
+            'end_date': '2027-07-10',
+            'description': 'Попытка изменить поездку'
+        },
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+def test_delete_other_users_trip(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Моя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летний отпуск'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    second_auth_headers = create_second_user(client)
+
+    response = client.delete(
+        f'/trips/{trip_id}',
+        headers=second_auth_headers
+    )
+
+    assert response.status_code == 404
+
+    # Проверяем, что поездка осталась у первого пользователя
+    get_response = client.get(
+        f'/trips/{trip_id}',
+        headers=auth_headers
+    )
+
+    assert get_response.status_code == 200
+
+def test_create_trip_without_auth(client):
+    response = client.post('/trips/', json={
+        'title': 'Отпуск',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летняя поездка'
+    })
+
+    assert response.status_code == 401
