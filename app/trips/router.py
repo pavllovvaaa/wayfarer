@@ -27,6 +27,12 @@ def get_trips(
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)):
 
+    if start_date_from and start_date_to and start_date_from > start_date_to:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Start date cannot be later than end date"
+        )
+
     query = db.query(models.Trip).filter(models.Trip.user_id == current_user.id)
 
     if destination:
