@@ -1,5 +1,3 @@
-from urllib import response
-
 def create_second_user(client):
     user_data = {
         'email': 'second@example.com',
@@ -531,3 +529,11 @@ def test_create_trip_with_same_start_and_end_date(client, auth_headers):
     }, headers=auth_headers)
 
     assert response.status_code == 201
+
+def test_get_trips_invalid_date_range(client, auth_headers):
+    response = client.get(
+        '/trips/?start_date_from=2027-12-01&start_date_to=2027-06-01',
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
