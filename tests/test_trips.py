@@ -509,3 +509,25 @@ def test_create_trip_without_auth(client):
     })
 
     assert response.status_code == 401
+
+def test_create_trip_with_end_date_before_start_date(client, auth_headers):
+    response = client.post('/trips/', json={
+        'title': 'Отпуск',
+        'destination': 'Италия',
+        'start_date': '2027-06-10',
+        'end_date': '2027-06-05',
+        'description': 'Летняя поездка'
+    }, headers=auth_headers)
+
+    assert response.status_code == 422
+
+def test_create_trip_with_same_start_and_end_date(client, auth_headers):
+    response = client.post('/trips/', json={
+        'title': 'Отпуск',
+        'destination': 'Италия',
+        'start_date': '2027-06-10',
+        'end_date': '2027-06-10',
+        'description': 'Поездка на один день'
+    }, headers=auth_headers)
+
+    assert response.status_code == 201
