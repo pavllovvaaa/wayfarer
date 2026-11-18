@@ -537,3 +537,202 @@ def test_get_trips_invalid_date_range(client, auth_headers):
     )
 
     assert response.status_code == 422
+
+def test_patch_trip_title(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Старое название',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Летняя поездка'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'Новое название'
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()['title'] == 'Новое название'
+    assert response.json()['destination'] == 'Италия'
+    assert response.json()['description'] == 'Летняя поездка'
+
+def test_patch_trip_multiple_fields(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Старое название',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Старое описание'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'Новое название',
+            'destination': 'Франция'
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()['title'] == 'Новое название'
+    assert response.json()['destination'] == 'Франция'
+    assert response.json()['description'] == 'Старое описание'
+
+def test_patch_trip_clear_description(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10',
+        'description': 'Старое описание'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'description': None
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()['description'] is None
+
+def test_patch_trip_empty_data(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={},
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+    assert response.json()['detail'] == 'At least one field must be provided'
+
+def test_patch_trip_invalid_date_range(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'start_date': '2027-06-15'
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+    assert response.json()['detail'] == (
+        'End date cannot be earlier than start date'
+    )
+
+def test_patch_trip_null_title(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'title': None
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+    assert response.json()['detail'] == 'title cannot be null'
+
+def test_patch_trip_not_found(client, auth_headers):
+    response = client.patch(
+        '/trips/99999',
+        json={
+            'title': 'Новое название'
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()['detail'] == 'Trip not found'
+
+def test_patch_trip_other_user(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Моя поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    second_user_headers = create_second_user(client)
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'Чужое название'
+        },
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()['detail'] == 'Trip not found'
+
+def test_patch_trip_unauthorized(client):
+    response = client.patch(
+        '/trips/1',
+        json={
+            'title': 'Новое название'
+        }
+    )
+
+    assert response.status_code == 401
+
+def test_patch_trip_invalid_title(client, auth_headers):
+    create_response = client.post('/trips/', json={
+        'title': 'Поездка',
+        'destination': 'Италия',
+        'start_date': '2027-06-01',
+        'end_date': '2027-06-10'
+    }, headers=auth_headers)
+
+    trip_id = create_response.json()['id']
+
+    response = client.patch(
+        f'/trips/{trip_id}',
+        json={
+            'title': 'А'
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
