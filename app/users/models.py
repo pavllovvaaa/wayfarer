@@ -16,3 +16,13 @@ class User(Base):
         nullable=False
     )
     is_active: Mapped[bool]=mapped_column(default=True)
+
+    username: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    bio: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True
+    )
