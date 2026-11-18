@@ -262,3 +262,31 @@ def test_delete_another_users_favorite(client, auth_headers):
 
     assert len(favorites_response.json()) == 1
     assert favorites_response.json()[0]['id'] == trip_id
+
+def test_add_favorite_without_auth(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    response = client.post(
+        f'/favorites/{trip_id}'
+    )
+
+    assert response.status_code == 401
+
+def test_get_favorites_without_auth(client):
+    response = client.get('/favorites/')
+
+    assert response.status_code == 401
+
+def test_delete_favorite_without_auth(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    client.post(
+        f'/favorites/{trip_id}',
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f'/favorites/{trip_id}'
+    )
+
+    assert response.status_code == 401
