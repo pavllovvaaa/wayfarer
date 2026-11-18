@@ -131,3 +131,14 @@ def test_get_current_user_invalid_token(client):
     )
 
     assert response.status_code == 401
+
+def test_register_long_password(client):
+    response = client.post(
+        '/auth/register',
+        json={
+            'email': 'longpass@example.com',
+            'password': 'A' * 129
+        }
+    )
+
+    assert response.status_code == 422
