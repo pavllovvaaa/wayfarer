@@ -1,11 +1,14 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class CommentCreate(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=2000)
+
 
 class CommentUpdate(BaseModel):
-    text: str
+    text: str = Field(min_length=1, max_length=2000)
+
 
 class CommentResponse(BaseModel):
     id: int

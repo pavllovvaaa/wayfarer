@@ -130,7 +130,6 @@ def test_delete_comment(client, auth_headers):
 
     assert response.status_code == 204
 
-
 def test_delete_comment_not_found(client, auth_headers):
     response = client.delete(
         '/comments/999',
@@ -138,3 +137,63 @@ def test_delete_comment_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404
+
+def test_create_comment_empty_text(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    response = client.post(
+        f'/comments/{trip_id}',
+        json={'text': ''},
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_create_comment_too_long_text(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    response = client.post(
+        f'/comments/{trip_id}',
+        json={'text': 'A' * 2001},
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_update_comment_empty_text(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    create_response = client.post(
+        f'/comments/{trip_id}',
+        json={'text': 'Исходный комментарий'},
+        headers=auth_headers
+    )
+
+    comment_id = create_response.json()['id']
+
+    response = client.put(
+        f'/comments/{comment_id}',
+        json={'text': ''},
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_update_comment_too_long_text(client, auth_headers):
+    trip_id = create_test_trip(client, auth_headers)
+
+    create_response = client.post(
+        f'/comments/{trip_id}',
+        json={'text': 'Исходный комментарий'},
+        headers=auth_headers
+    )
+
+    comment_id = create_response.json()['id']
+
+    response = client.put(
+        f'/comments/{comment_id}',
+        json={'text': 'A' * 2001},
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
