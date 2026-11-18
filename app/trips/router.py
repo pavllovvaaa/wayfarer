@@ -1,6 +1,6 @@
 from datetime import date
 from fastapi import APIRouter, status, HTTPException, Depends, Query
-from app.trips.schemas import TripCreate, TripResponse
+from app.trips.schemas import TripCreate, TripUpdate, TripResponse
 from app.trips import models
 from app.core.database import get_db
 from sqlalchemy.orm import Session
@@ -90,6 +90,56 @@ def update_trip(trip_id: int, trip_data: TripCreate, db: Session = Depends(get_d
         setattr(trip, key, value)
     db.commit()
     db.refresh(trip)
+    return trip
+
+@router.patch("/{trip_id}", response_model=TripResponse)
+def patch_trip(
+        trip_id: int,
+        trip_data: TripUpdate,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    trip = db.query(models.Trip).filter(
+        models.Trip.id == trip_id,
+        models.Trip.user_id == current_user.id
+    ).first()
+
+    if trip is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    update_data = trip_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="At least one field must be provided"
+        )
+
+    for field in ("title", "destination", "start_date", "end_date"):
+        if field in update_data and update_data[field] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{field} cannot be null"
+            )
+
+    new_start_date = update_data.get("start_date", trip.start_date)
+    new_end_date = update_data.get("end_date", trip.end_date)
+
+    if new_end_date < new_start_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="End date cannot be earlier than start date"
+        )
+
+    for key, value in update_data.items():
+        setattr(trip, key, value)
+
+    db.commit()
+    db.refresh(trip)
+
     return trip
 
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
