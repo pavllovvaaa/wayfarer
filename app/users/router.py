@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.users.models import User
-from app.users.schemas import UserCreate, UserResponse, Token
+from app.users.schemas import UserCreate, UserResponse, UserUpdate, Token
 from app.users.security import hash_password, verify_password
 from app.users.auth import create_access_token
 from app.users.dependencies import get_current_user
@@ -67,4 +67,26 @@ def login_user(
 
 @router.get('/me', response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+@router.patch('/me', response_model=UserResponse)
+def update_me(
+        user_data: UserUpdate,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    update_data = user_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="At least one field must be provided"
+        )
+
+    for key, value in update_data.items():
+        setattr(current_user, key, value)
+
+    db.commit()
+    db.refresh(current_user)
+
     return current_user
