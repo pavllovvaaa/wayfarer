@@ -2,6 +2,7 @@ from datetime import date
 from sqlalchemy import String, Integer, Text, Date, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
+from app.trips.route_models import TripRoute
 
 class Trip(Base):
     __tablename__ = 'trips'
