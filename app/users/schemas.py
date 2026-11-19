@@ -12,6 +12,8 @@ class UserResponse(BaseModel):
     id: int
     email: EmailStr
     is_active: bool
+    username: str | None = None
+    bio: str | None = None
 
 class Token(BaseModel):
     access_token: str
