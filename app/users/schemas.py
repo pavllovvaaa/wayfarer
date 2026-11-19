@@ -15,6 +15,10 @@ class UserResponse(BaseModel):
     username: str | None = None
     bio: str | None = None
 
+class UserUpdate(BaseModel):
+    username: str | None = Field(default=None, min_length=2, max_length=50)
+    bio: str | None = Field(default=None, max_length=500)
+
 class Token(BaseModel):
     access_token: str
     token_type: str
