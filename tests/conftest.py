@@ -8,6 +8,7 @@ from app.main import app
 from app.trips import models, route_models
 from app.users import models as user_models
 from app.comments import models as comment_models
+from app.itinerary import models as itinerary_models
 
 SQLALCHEMY_DATABASE_URL = 'sqlite://'
 
