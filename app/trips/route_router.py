@@ -26,6 +26,32 @@ def get_owned_trip(trip_id: int, db: Session, current_user: User):
 
     return trip
 
+def validate_route_dates(
+    trip_id: int,
+    arrival_date,
+    departure_date,
+    db: Session,
+    exclude_route_id: int | None = None
+):
+    routes = db.query(TripRoute).filter(
+        TripRoute.trip_id == trip_id
+    ).all()
+
+    for route in routes:
+        if exclude_route_id is not None and route.id == exclude_route_id:
+            continue
+
+        dates_overlap = (
+            arrival_date < route.departure_date
+            and departure_date > route.arrival_date
+        )
+
+        if dates_overlap:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Route dates overlap with another city"
+            )
+
 @router.post("/", response_model=TripRouteResponse, status_code=status.HTTP_201_CREATED)
 def create_route(
     trip_id: int,
@@ -40,6 +66,13 @@ def create_route(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Route dates must be within the trip dates"
         )
+
+    validate_route_dates(
+        trip_id=trip_id,
+        arrival_date=route_data.arrival_date,
+        departure_date=route_data.departure_date,
+        db=db
+    )
 
     existing_order = db.query(TripRoute).filter(
         TripRoute.trip_id == trip_id,
@@ -101,6 +134,14 @@ def update_route(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Route dates must be within the trip dates"
         )
+
+    validate_route_dates(
+        trip_id=trip_id,
+        arrival_date=route_data.arrival_date,
+        departure_date=route_data.departure_date,
+        db=db,
+        exclude_route_id=route_id
+    )
 
     existing_order = db.query(TripRoute).filter(
         TripRoute.trip_id == trip_id,
