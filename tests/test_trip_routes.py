@@ -35,15 +35,25 @@ def test_create_trip_route(client, auth_headers):
 def test_get_trip_routes(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
-    for city, order in [("Рим", 1), ("Флоренция", 2)]:
+    routes = [
+        {
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        {
+            "city": "Флоренция",
+            "order": 2,
+            "arrival_date": "2026-11-22",
+            "departure_date": "2026-11-24"
+        }
+    ]
+
+    for route in routes:
         client.post(
             f"/trips/{trip['id']}/routes/",
-            json={
-                "city": city,
-                "order": order,
-                "arrival_date": "2026-11-20",
-                "departure_date": "2026-11-22"
-            },
+            json=route,
             headers=auth_headers
         )
 
@@ -190,3 +200,70 @@ def test_create_route_without_authentication(client):
     )
 
     assert response.status_code == 401
+
+def test_create_route_with_overlapping_dates(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Флоренция",
+            "order": 2,
+            "arrival_date": "2026-11-21",
+            "departure_date": "2026-11-23"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Route dates overlap with another city"
+
+def test_update_route_with_overlapping_dates(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    first_route = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    ).json()
+
+    second_route = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Флоренция",
+            "order": 2,
+            "arrival_date": "2026-11-22",
+            "departure_date": "2026-11-24"
+        },
+        headers=auth_headers
+    ).json()
+
+    response = client.put(
+        f"/trips/{trip['id']}/routes/{second_route['id']}",
+        json={
+            "city": "Флоренция",
+            "order": 2,
+            "arrival_date": "2026-11-21",
+            "departure_date": "2026-11-24"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Route dates overlap with another city"
