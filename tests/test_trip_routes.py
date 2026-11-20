@@ -1,0 +1,192 @@
+def create_trip(client, auth_headers):
+    response = client.post(
+        "/trips/",
+        json={
+            "title": "Путешествие по Италии",
+            "destination": "Италия",
+            "start_date": "2026-11-20",
+            "end_date": "2026-11-25",
+            "description": "Тестовое путешествие"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    return response.json()
+
+def test_create_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["city"] == "Рим"
+    assert response.json()["order"] == 1
+
+def test_get_trip_routes(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    for city, order in [("Рим", 1), ("Флоренция", 2)]:
+        client.post(
+            f"/trips/{trip['id']}/routes/",
+            json={
+                "city": city,
+                "order": order,
+                "arrival_date": "2026-11-20",
+                "departure_date": "2026-11-22"
+            },
+            headers=auth_headers
+        )
+
+    response = client.get(
+        f"/trips/{trip['id']}/routes/",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+    assert response.json()[0]["city"] == "Рим"
+    assert response.json()[1]["city"] == "Флоренция"
+
+def test_update_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    create_response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    route_id = create_response.json()["id"]
+
+    response = client.put(
+        f"/trips/{trip['id']}/routes/{route_id}",
+        json={
+            "city": "Милан",
+            "order": 1,
+            "arrival_date": "2026-11-21",
+            "departure_date": "2026-11-24"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["city"] == "Милан"
+
+def test_delete_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    create_response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    route_id = create_response.json()["id"]
+
+    response = client.delete(
+        f"/trips/{trip['id']}/routes/{route_id}",
+        headers=auth_headers
+    )
+
+    assert response.status_code == 204
+
+def test_create_route_with_dates_outside_trip(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-19",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_create_route_with_duplicate_order(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    route_data = {
+        "city": "Рим",
+        "order": 1,
+        "arrival_date": "2026-11-20",
+        "departure_date": "2026-11-22"
+    }
+
+    first_response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json=route_data,
+        headers=auth_headers
+    )
+
+    assert first_response.status_code == 201
+
+    second_response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            **route_data,
+            "city": "Милан"
+        },
+        headers=auth_headers
+    )
+
+    assert second_response.status_code == 409
+
+def test_create_route_without_authentication(client):
+    trip_response = client.post(
+        "/auth/register",
+        json={
+            "email": "route_test@example.com",
+            "password": "Password123"
+        }
+    )
+
+    assert trip_response.status_code == 201
+
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "route_test@example.com",
+            "password": "Password123"
+        }
+    )
+
+    token = login_response.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    trip = create_trip(client, headers)
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        }
+    )
+
+    assert response.status_code == 401
