@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 from app.trips.route_models import TripRoute
 from app.itinerary.models import ItineraryItem
+from app.budget.models import Expense
 
 class Trip(Base):
     __tablename__ = 'trips'
