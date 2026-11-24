@@ -7,30 +7,13 @@ from app.users.models import User
 from app.trips.models import Trip
 from app.trips.route_models import TripRoute
 from app.itinerary.models import ItineraryItem
-from app.itinerary.schemas import ItineraryItemCreate, ItineraryItemUpdate, ItineraryItemResponse
+from app.itinerary.schemas import ItineraryItemCreate, ItineraryItemUpdate,ItineraryItemResponse
+from app.trip_members.permissions import check_trip_access
 
 router = APIRouter(
     prefix="/trips/{trip_id}/itinerary",
     tags=["Itinerary"]
 )
-
-def get_owned_trip(
-    trip_id: int,
-    current_user: User,
-    db: Session
-) -> Trip:
-    trip = db.query(Trip).filter(
-        Trip.id == trip_id,
-        Trip.user_id == current_user.id
-    ).first()
-
-    if trip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-
-    return trip
 
 def validate_item_date(
     item_date: date,
@@ -148,27 +131,15 @@ def create_itinerary_item(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(
-        trip_id,
-        current_user,
-        db
+    trip = check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
     )
 
-    validate_item_date(
-        item_data.item_date,
-        trip
-    )
+    validate_item_date(item_data.item_date, trip)
 
-    route = validate_route(
-        item_data.route_id,
-        trip,
-        db
-    )
+    route = validate_route(item_data.route_id, trip, db)
 
-    validate_route_date(
-        item_data.item_date,
-        route
-    )
+    validate_route_date(item_data.item_date, route)
 
     validate_item_order(
         trip_id,
@@ -206,10 +177,8 @@ def get_itinerary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(
-        trip_id,
-        current_user,
-        db
+    check_trip_access(
+        trip_id, current_user, db, ("owner", "editor", "viewer")
     )
 
     query = db.query(ItineraryItem).filter(
@@ -221,13 +190,11 @@ def get_itinerary(
             ItineraryItem.item_date == item_date
         )
 
-    items = query.order_by(
+    return query.order_by(
         ItineraryItem.item_date,
         ItineraryItem.start_time,
         ItineraryItem.order
     ).all()
-
-    return items
 
 @router.get(
     "/{item_id}",
@@ -239,10 +206,8 @@ def get_itinerary_item(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(
-        trip_id,
-        current_user,
-        db
+    check_trip_access(
+        trip_id, current_user, db, ("owner", "editor", "viewer")
     )
 
     item = db.query(ItineraryItem).filter(
@@ -269,10 +234,8 @@ def update_itinerary_item(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(
-        trip_id,
-        current_user,
-        db
+    trip = check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
     )
 
     item = db.query(ItineraryItem).filter(
@@ -309,11 +272,7 @@ def update_itinerary_item(
     new_order = update_data.get("order", item.order)
     new_route_id = update_data.get("route_id", item.route_id)
 
-    route = validate_route(
-        new_route_id,
-        trip,
-        db
-    )
+    route = validate_route(new_route_id, trip, db)
 
     validate_item_date(new_date, trip)
     validate_route_date(new_date, route)
@@ -353,10 +312,8 @@ def delete_itinerary_item(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(
-        trip_id,
-        current_user,
-        db
+    check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
     )
 
     item = db.query(ItineraryItem).filter(
