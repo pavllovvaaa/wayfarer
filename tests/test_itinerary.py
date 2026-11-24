@@ -1,4 +1,3 @@
-
 def create_trip(client, auth_headers):
     response = client.post(
         "/trips/",
@@ -15,7 +14,6 @@ def create_trip(client, auth_headers):
     assert response.status_code == 201
     return response.json()
 
-
 def create_route(client, auth_headers, trip_id):
     response = client.post(
         f"/trips/{trip_id}/routes/",
@@ -30,7 +28,6 @@ def create_route(client, auth_headers, trip_id):
 
     assert response.status_code == 201
     return response.json()
-
 
 def create_itinerary_item(
     client,
@@ -55,7 +52,6 @@ def create_itinerary_item(
         json=data,
         headers=auth_headers
     )
-
 
 def create_second_user(client):
     user_data = {
@@ -86,7 +82,6 @@ def create_second_user(client):
         "Authorization": f"Bearer {token}"
     }
 
-
 def test_create_itinerary_item(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -106,7 +101,6 @@ def test_create_itinerary_item(client, auth_headers):
     assert data["item_date"] == "2027-06-03"
     assert data["order"] == 1
 
-
 def test_get_itinerary(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -123,7 +117,6 @@ def test_get_itinerary(client, auth_headers):
 
     assert response.status_code == 200
     assert len(response.json()) == 1
-
 
 def test_get_itinerary_by_date(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -152,7 +145,6 @@ def test_get_itinerary_by_date(client, auth_headers):
     assert len(response.json()) == 1
     assert response.json()[0]["item_date"] == "2027-06-03"
 
-
 def test_get_itinerary_item(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -171,7 +163,6 @@ def test_get_itinerary_item(client, auth_headers):
 
     assert response.status_code == 200
     assert response.json()["id"] == item_id
-
 
 def test_update_itinerary_item(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -196,7 +187,6 @@ def test_update_itinerary_item(client, auth_headers):
     assert response.json()["title"] == "Visit the Vatican"
     assert response.json()["category"] == "attraction"
 
-
 def test_update_itinerary_item_time(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -219,7 +209,6 @@ def test_update_itinerary_item_time(client, auth_headers):
     assert response.status_code == 200
     assert response.json()["start_time"] == "11:00:00"
     assert response.json()["end_time"] == "12:00:00"
-
 
 def test_delete_itinerary_item(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -246,7 +235,6 @@ def test_delete_itinerary_item(client, auth_headers):
 
     assert get_response.status_code == 404
 
-
 def test_cannot_create_item_outside_trip_dates(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -258,7 +246,6 @@ def test_cannot_create_item_outside_trip_dates(client, auth_headers):
     )
 
     assert response.status_code == 400
-
 
 def test_cannot_use_route_from_another_trip(client, auth_headers):
     first_trip = create_trip(client, auth_headers)
@@ -282,7 +269,6 @@ def test_cannot_use_route_from_another_trip(client, auth_headers):
 
     assert response.status_code == 404
 
-
 def test_cannot_create_item_outside_route_dates(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -301,7 +287,6 @@ def test_cannot_create_item_outside_route_dates(client, auth_headers):
     )
 
     assert response.status_code == 400
-
 
 def test_cannot_use_duplicate_order(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -322,7 +307,6 @@ def test_cannot_use_duplicate_order(client, auth_headers):
     )
 
     assert second_response.status_code == 409
-
 
 def test_cannot_create_overlapping_items(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -346,7 +330,6 @@ def test_cannot_create_overlapping_items(client, auth_headers):
     )
 
     assert second_response.status_code == 409
-
 
 def test_can_create_items_with_adjacent_times(client, auth_headers):
     trip = create_trip(client, auth_headers)
@@ -372,7 +355,6 @@ def test_can_create_items_with_adjacent_times(client, auth_headers):
 
     assert second_response.status_code == 201
 
-
 def test_cannot_access_another_users_itinerary(client, auth_headers):
     trip = create_trip(client, auth_headers)
 
@@ -384,7 +366,6 @@ def test_cannot_access_another_users_itinerary(client, auth_headers):
     )
 
     assert response.status_code == 404
-
 
 def test_cannot_create_item_without_authentication(client):
     trip = create_trip(
@@ -399,3 +380,113 @@ def test_cannot_create_item_without_authentication(client):
     )
 
     assert response.status_code == 401
+
+def test_viewer_can_get_shared_itinerary(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    create_itinerary_item(
+        client,
+        auth_headers,
+        trip["id"]
+    )
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.get(
+        f"/trips/{trip['id']}/itinerary/",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+def test_viewer_cannot_create_itinerary_item(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = create_itinerary_item(
+        client,
+        second_user_headers,
+        trip["id"]
+    )
+
+    assert response.status_code == 403
+
+def test_viewer_cannot_update_itinerary_item(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    item = create_itinerary_item(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.patch(
+        f"/trips/{trip['id']}/itinerary/{item['id']}",
+        json={"title": "New title"},
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_viewer_cannot_delete_itinerary_item(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    item = create_itinerary_item(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f"/trips/{trip['id']}/itinerary/{item['id']}",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_editor_can_create_itinerary_item(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = create_itinerary_item(
+        client,
+        second_user_headers,
+        trip["id"]
+    )
+
+    assert response.status_code == 201
