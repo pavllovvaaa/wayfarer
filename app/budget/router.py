@@ -1,41 +1,21 @@
-
 from datetime import date
-from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.users.dependencies import get_current_user
 from app.users.models import User
-from app.trips.models import Trip
 from app.budget.models import Expense
 from app.budget.schemas import ExpenseCreate, ExpenseUpdate, ExpenseResponse
+from app.trip_members.permissions import check_trip_access
 
 router = APIRouter(
     prefix="/trips/{trip_id}/expenses",
     tags=["Budget"]
 )
 
-def get_owned_trip(
-    trip_id: int,
-    current_user: User,
-    db: Session
-):
-    trip = db.query(Trip).filter(
-        Trip.id == trip_id,
-        Trip.user_id == current_user.id
-    ).first()
-
-    if trip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-
-    return trip
-
 def validate_expense_date(
     expense_date: date,
-    trip: Trip
+    trip
 ):
     if not (
         trip.start_date <= expense_date <= trip.end_date
@@ -56,7 +36,12 @@ def create_expense(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(trip_id, current_user, db)
+    trip = check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor")
+    )
 
     validate_expense_date(
         expense_data.expense_date,
@@ -85,7 +70,12 @@ def get_expenses(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(trip_id, current_user, db)
+    check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor", "viewer")
+    )
 
     query = db.query(Expense).filter(
         Expense.trip_id == trip_id
@@ -116,7 +106,12 @@ def get_expense(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(trip_id, current_user, db)
+    check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor", "viewer")
+    )
 
     expense = db.query(Expense).filter(
         Expense.id == expense_id,
@@ -142,7 +137,12 @@ def update_expense(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(trip_id, current_user, db)
+    trip = check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor")
+    )
 
     expense = db.query(Expense).filter(
         Expense.id == expense_id,
@@ -208,7 +208,12 @@ def delete_expense(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(trip_id, current_user, db)
+    check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor")
+    )
 
     expense = db.query(Expense).filter(
         Expense.id == expense_id,
