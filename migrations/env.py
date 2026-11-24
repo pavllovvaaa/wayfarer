@@ -7,6 +7,11 @@ from app.trips import models
 from app.users import models as user_models
 from app.favorites import models as favorites_models
 from app.comments import models as comment_models
+from app.trip_members import models as trip_members_models
+from app.trip_members import invitation_models
+from app.itinerary import models as itinerary_models
+from app.trips import route_models
+from app.budget import models as budget_models
 
 config=context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace('%','%%'))
@@ -17,7 +22,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
-    url = config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlыalchemy.url")
     context.configure(
         url=url,
         target_metadata=target_metadata,
