@@ -3,12 +3,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-from app.core.database import Base, get_db
 from app.main import app
-from app.trips import models, route_models
+from app.core.database import Base, get_db
+from app.trips import models as trip_models
+from app.trips import route_models
 from app.users import models as user_models
+from app.favorites import models as favorite_models
 from app.comments import models as comment_models
 from app.itinerary import models as itinerary_models
+from app.budget import models as budget_models
+from app.trip_members import models as trip_member_models
+from app.trip_members import invitation_models
 
 SQLALCHEMY_DATABASE_URL = 'sqlite://'
 
