@@ -267,3 +267,166 @@ def test_update_route_with_overlapping_dates(client, auth_headers):
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Route dates overlap with another city"
+
+def create_second_user(client):
+    client.post(
+        "/auth/register",
+        json={
+            "email": "second@example.com",
+            "password": "Password123"
+        }
+    )
+
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "second@example.com",
+            "password": "Password123"
+        }
+    )
+
+    token = login_response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+def test_viewer_can_get_shared_trip_routes(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    )
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.get(
+        f"/trips/{trip['id']}/routes/",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+def test_viewer_cannot_create_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_editor_can_create_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["city"] == "Рим"
+
+def test_editor_can_update_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    route = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = client.put(
+        f"/trips/{trip['id']}/routes/{route['id']}",
+        json={
+            "city": "Милан",
+            "order": 1,
+            "arrival_date": "2026-11-21",
+            "departure_date": "2026-11-24"
+        },
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["city"] == "Милан"
+
+def test_editor_can_delete_trip_route(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    route = client.post(
+        f"/trips/{trip['id']}/routes/",
+        json={
+            "city": "Рим",
+            "order": 1,
+            "arrival_date": "2026-11-20",
+            "departure_date": "2026-11-22"
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f"/trips/{trip['id']}/routes/{route['id']}",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 204
