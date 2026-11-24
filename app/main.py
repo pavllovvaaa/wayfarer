@@ -6,11 +6,14 @@ from app.comments.router import router as comments_router
 from app.trips.route_router import router as trip_routes_router
 from app.itinerary.router import router as itinerary_router
 from app.budget.router import router as budget_router
+from app.trip_members.router import router as trip_members_router
+from app.trip_members.invitation_router import router as invitation_router
+from app.weather.router import router as weather_router
 
 app = FastAPI(
-    title='Wayfarer API',
-    description='Travel Planning Platform',
-    version='1.0.0'
+    title="Wayfarer API",
+    description="Travel Planning Platform",
+    version="1.0.0"
 )
 
 app.include_router(trips_router)
@@ -20,16 +23,19 @@ app.include_router(comments_router)
 app.include_router(trip_routes_router)
 app.include_router(itinerary_router)
 app.include_router(budget_router)
+app.include_router(trip_members_router)
+app.include_router(invitation_router)
+app.include_router(weather_router)
 
-@app.get('/')
+@app.get("/")
 async def root():
     return {
-        'message': 'Welcome to Wayfarer!',
-        'status': 'success',
+        "message": "Welcome to Wayfarer!",
+        "status": "success",
     }
 
-@app.get('/health')
+@app.get("/health")
 async def health_check():
     return {
-        'status': 'healthy',
+        "status": "healthy",
     }
