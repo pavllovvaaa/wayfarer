@@ -6,25 +6,12 @@ from app.users.models import User
 from app.trips.models import Trip
 from app.trips.route_models import TripRoute
 from app.trips.route_schemas import TripRouteCreate, TripRouteResponse
+from app.trip_members.permissions import check_trip_access
 
 router = APIRouter(
     prefix="/trips/{trip_id}/routes",
     tags=["Trip Routes"]
 )
-
-def get_owned_trip(trip_id: int, db: Session, current_user: User):
-    trip = db.query(Trip).filter(
-        Trip.id == trip_id,
-        Trip.user_id == current_user.id
-    ).first()
-
-    if trip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-
-    return trip
 
 def validate_route_dates(
     trip_id: int,
@@ -59,7 +46,9 @@ def create_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(trip_id, db, current_user)
+    trip = check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
+    )
 
     if route_data.arrival_date < trip.start_date or route_data.departure_date > trip.end_date:
         raise HTTPException(
@@ -102,7 +91,9 @@ def get_routes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(trip_id, db, current_user)
+    check_trip_access(
+        trip_id, current_user, db, ("owner", "editor", "viewer")
+    )
 
     return db.query(TripRoute).filter(
         TripRoute.trip_id == trip_id
@@ -116,7 +107,9 @@ def update_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    trip = get_owned_trip(trip_id, db, current_user)
+    trip = check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
+    )
 
     route = db.query(TripRoute).filter(
         TripRoute.id == route_id,
@@ -170,7 +163,9 @@ def delete_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    get_owned_trip(trip_id, db, current_user)
+    check_trip_access(
+        trip_id, current_user, db, ("owner", "editor")
+    )
 
     route = db.query(TripRoute).filter(
         TripRoute.id == route_id,
