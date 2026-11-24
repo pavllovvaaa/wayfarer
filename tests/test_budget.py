@@ -712,3 +712,158 @@ def test_cannot_delete_expense_without_authentication(client):
     )
 
     assert response.status_code == 401
+
+def test_viewer_can_get_shared_expenses(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    create_expense(client, auth_headers, trip["id"])
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.get(
+        f"/trips/{trip['id']}/expenses/",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+def test_viewer_cannot_create_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = create_expense(
+        client,
+        second_user_headers,
+        trip["id"]
+    )
+
+    assert response.status_code == 403
+
+def test_viewer_cannot_update_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    expense = create_expense(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.patch(
+        f"/trips/{trip['id']}/expenses/{expense['id']}",
+        json={"title": "Changed title"},
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_viewer_cannot_delete_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    expense = create_expense(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "viewer"},
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f"/trips/{trip['id']}/expenses/{expense['id']}",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_editor_can_create_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = create_expense(
+        client,
+        second_user_headers,
+        trip["id"]
+    )
+
+    assert response.status_code == 201
+
+def test_editor_can_update_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    expense = create_expense(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = client.patch(
+        f"/trips/{trip['id']}/expenses/{expense['id']}",
+        json={"title": "Updated by editor"},
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Updated by editor"
+
+def test_editor_can_delete_expense(client, auth_headers):
+    trip = create_trip(client, auth_headers)
+
+    expense = create_expense(
+        client,
+        auth_headers,
+        trip["id"]
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f"/trips/{trip['id']}/members/",
+        json={"user_id": 2, "role": "editor"},
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f"/trips/{trip['id']}/expenses/{expense['id']}",
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 204
