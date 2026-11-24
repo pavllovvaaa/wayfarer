@@ -736,3 +736,197 @@ def test_patch_trip_invalid_title(client, auth_headers):
     )
 
     assert response.status_code == 422
+
+def test_viewer_can_get_shared_trip(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    add_response = client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'viewer'
+        },
+        headers=auth_headers
+    )
+
+    assert add_response.status_code == 201
+
+    response = client.get(
+        f'/trips/{trip["id"]}',
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()['title'] == 'Совместная поездка'
+
+def test_viewer_cannot_update_shared_trip(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'viewer'
+        },
+        headers=auth_headers
+    )
+
+    response = client.patch(
+        f'/trips/{trip["id"]}',
+        json={'title': 'Новое название'},
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_viewer_cannot_delete_shared_trip(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'viewer'
+        },
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f'/trips/{trip["id"]}',
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_editor_can_update_shared_trip(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'editor'
+        },
+        headers=auth_headers
+    )
+
+    response = client.patch(
+        f'/trips/{trip["id"]}',
+        json={'title': 'Изменённая поездка'},
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()['title'] == 'Изменённая поездка'
+
+def test_editor_cannot_delete_shared_trip(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'editor'
+        },
+        headers=auth_headers
+    )
+
+    response = client.delete(
+        f'/trips/{trip["id"]}',
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 403
+
+def test_member_can_see_shared_trip_in_trip_list(client, auth_headers):
+    trip = client.post(
+        '/trips/',
+        json={
+            'title': 'Совместная поездка',
+            'destination': 'Италия',
+            'start_date': '2027-06-01',
+            'end_date': '2027-06-10',
+            'description': 'Отпуск'
+        },
+        headers=auth_headers
+    ).json()
+
+    second_user_headers = create_second_user(client)
+
+    client.post(
+        f'/trips/{trip["id"]}/members/',
+        json={
+            'user_id': 2,
+            'role': 'viewer'
+        },
+        headers=auth_headers
+    )
+
+    response = client.get(
+        '/trips/',
+        headers=second_user_headers
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]['id'] == trip['id']
