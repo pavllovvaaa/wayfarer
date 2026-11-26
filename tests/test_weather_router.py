@@ -1,3 +1,4 @@
+import httpx
 from app.weather import router as weather_router
 
 def test_get_weather_success(client, monkeypatch):
@@ -59,7 +60,24 @@ def test_get_weather_city_not_found(client, monkeypatch):
 
 def test_get_weather_service_error(client, monkeypatch):
     async def mock_get_city_coordinates(city):
-        raise Exception("Service unavailable")
+        raise httpx.ConnectError("Connection failed")
+
+    monkeypatch.setattr(
+        weather_router,
+        "get_city_coordinates",
+        mock_get_city_coordinates
+    )
+
+    response = client.get("/weather/Moscow")
+
+    assert response.status_code == 502
+    assert response.json() == {
+        "detail": "Weather service is unavailable"
+    }
+
+def test_get_weather_timeout(client, monkeypatch):
+    async def mock_get_city_coordinates(city):
+        raise httpx.TimeoutException("Request timed out")
 
     monkeypatch.setattr(
         weather_router,
