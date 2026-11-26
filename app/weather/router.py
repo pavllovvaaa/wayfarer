@@ -1,3 +1,4 @@
+import httpx
 from fastapi import APIRouter, HTTPException
 from app.weather.client import get_city_coordinates, get_current_weather
 
@@ -29,7 +30,7 @@ async def get_weather(city: str):
             detail=str(error)
         )
 
-    except Exception:
+    except httpx.HTTPError:
         raise HTTPException(
             status_code=502,
             detail="Weather service is unavailable"
