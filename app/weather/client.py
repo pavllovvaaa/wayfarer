@@ -4,6 +4,8 @@ GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 
 async def get_city_coordinates(city: str):
+    if not city.strip():
+        raise ValueError("Название города не может быть пустым")
     async with httpx.AsyncClient(timeout=10.0) as client:
         response = await client.get(
             GEOCODING_URL,
