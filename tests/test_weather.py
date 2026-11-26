@@ -103,3 +103,21 @@ def test_get_current_weather_http_error(monkeypatch):
         asyncio.run(
             weather_client.get_current_weather(55.75, 37.61)
         )
+
+def test_get_city_coordinates_empty_name():
+    with pytest.raises(
+        ValueError,
+        match="Название города не может быть пустым"
+    ):
+        asyncio.run(
+            weather_client.get_city_coordinates("")
+        )
+
+def test_get_city_coordinates_whitespace_name():
+    with pytest.raises(
+        ValueError,
+        match="Название города не может быть пустым"
+    ):
+        asyncio.run(
+            weather_client.get_city_coordinates("   ")
+        )
