@@ -3,6 +3,9 @@ import httpx
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 
+class WeatherAPIError(Exception):
+    pass
+
 async def get_city_coordinates(city: str):
     if not city.strip():
         raise ValueError("Название города не может быть пустым")
@@ -19,7 +22,10 @@ async def get_city_coordinates(city: str):
 
         response.raise_for_status()
 
-        data = response.json()
+        try:
+            data = response.json()
+        except ValueError:
+            raise WeatherAPIError("Некорректный ответ геокодирования")
 
         results = data.get("results")
 
@@ -54,6 +60,12 @@ async def get_current_weather(latitude: float, longitude: float):
 
         response.raise_for_status()
 
-        data = response.json()
+        try:
+            data = response.json()
+        except ValueError:
+            raise WeatherAPIError("Некорректный ответ погодного сервиса")
+
+        if "current" not in data:
+            raise WeatherAPIError("В ответе отсутствуют текущие погодные данные")
 
         return data["current"]
