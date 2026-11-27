@@ -65,6 +65,24 @@ def test_get_city_coordinates_not_found(monkeypatch):
             weather_client.get_city_coordinates("Несуществующий город")
         )
 
+def test_get_city_coordinates_invalid_json(monkeypatch):
+    def handler(request):
+        return httpx.Response(
+            200,
+            content=b"invalid json",
+            headers={"Content-Type": "application/json"}
+        )
+
+    mock_async_client(monkeypatch, handler)
+
+    with pytest.raises(
+        weather_client.WeatherAPIError,
+        match="Некорректный ответ геокодирования"
+    ):
+        asyncio.run(
+            weather_client.get_city_coordinates("Москва")
+        )
+
 def test_get_current_weather_success(monkeypatch):
     expected_weather = {
         "temperature_2m": 15.5,
@@ -92,6 +110,41 @@ def test_get_current_weather_success(monkeypatch):
     )
 
     assert result == expected_weather
+
+def test_get_current_weather_invalid_json(monkeypatch):
+    def handler(request):
+        return httpx.Response(
+            200,
+            content=b"invalid json",
+            headers={"Content-Type": "application/json"}
+        )
+
+    mock_async_client(monkeypatch, handler)
+
+    with pytest.raises(
+        weather_client.WeatherAPIError,
+        match="Некорректный ответ погодного сервиса"
+    ):
+        asyncio.run(
+            weather_client.get_current_weather(55.75, 37.61)
+        )
+
+def test_get_current_weather_missing_current(monkeypatch):
+    def handler(request):
+        return httpx.Response(
+            200,
+            json={"latitude": 55.75, "longitude": 37.61}
+        )
+
+    mock_async_client(monkeypatch, handler)
+
+    with pytest.raises(
+        weather_client.WeatherAPIError,
+        match="В ответе отсутствуют текущие погодные данные"
+    ):
+        asyncio.run(
+            weather_client.get_current_weather(55.75, 37.61)
+        )
 
 def test_get_current_weather_http_error(monkeypatch):
     def handler(request):
