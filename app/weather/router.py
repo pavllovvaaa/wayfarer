@@ -1,6 +1,6 @@
 import httpx
 from fastapi import APIRouter, HTTPException
-from app.weather.client import get_city_coordinates, get_current_weather
+from app.weather.client import WeatherAPIError, get_city_coordinates, get_current_weather
 
 router = APIRouter(
     prefix="/weather",
@@ -27,6 +27,12 @@ async def get_weather(city: str):
     except ValueError as error:
         raise HTTPException(
             status_code=404,
+            detail=str(error)
+        )
+
+    except WeatherAPIError as error:
+        raise HTTPException(
+            status_code=502,
             detail=str(error)
         )
 
