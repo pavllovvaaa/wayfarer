@@ -1,11 +1,20 @@
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from app.core.database import get_db
 from app.users.dependencies import get_current_user
 from app.users.models import User
 from app.budget.models import Expense
-from app.budget.schemas import ExpenseCreate, ExpenseUpdate, ExpenseResponse, CurrencyConversionResponse
+from app.budget.schemas import (
+    ExpenseCreate,
+    ExpenseUpdate,
+    ExpenseResponse,
+    CurrencyConversionResponse,
+    BudgetStatisticsResponse,
+    BudgetCurrencyStatistics,
+    BudgetCategoryStatistics
+)
 from app.trip_members.permissions import check_trip_access
 from app.budget.currency import CurrencyAPIError, get_exchange_rate
 from decimal import Decimal, ROUND_HALF_UP
@@ -152,6 +161,94 @@ async def convert_expense_currency(
         converted_amount=converted_amount,
         converted_currency=to_currency,
         exchange_rate=rate
+    )
+
+@router.get(
+    "/statistics",
+    response_model=BudgetStatisticsResponse
+)
+def get_budget_statistics(
+    trip_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor", "viewer")
+    )
+
+    expenses = db.query(
+        Expense.currency,
+        Expense.category,
+        func.sum(Expense.amount).label("amount"),
+        func.count(Expense.id).label("expense_count")
+    ).filter(
+        Expense.trip_id == trip_id
+    ).group_by(
+        Expense.currency,
+        Expense.category
+    ).all()
+
+    statistics = {}
+
+    for expense in expenses:
+        currency = expense.currency
+
+        if currency not in statistics:
+            statistics[currency] = {
+                "total_amount": Decimal("0"),
+                "expense_count": 0,
+                "categories": []
+            }
+
+        statistics[currency]["total_amount"] += expense.amount
+        statistics[currency]["expense_count"] += expense.expense_count
+
+        statistics[currency]["categories"].append({
+            "category": expense.category,
+            "amount": expense.amount,
+            "expense_count": expense.expense_count
+        })
+
+    currencies = []
+
+    for currency, data in sorted(statistics.items()):
+        total_amount = data["total_amount"]
+        categories = []
+
+        for category in sorted(data["categories"], key=lambda item: item["category"]):
+            percentage = (
+                category["amount"] / total_amount * Decimal("100")
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+            categories.append(
+                BudgetCategoryStatistics(
+                    category=category["category"],
+                    amount=category["amount"],
+                    percentage=percentage,
+                    expense_count=category["expense_count"]
+                )
+            )
+
+        currencies.append(
+            BudgetCurrencyStatistics(
+                currency=currency,
+                total_amount=total_amount,
+                expense_count=data["expense_count"],
+                categories=categories
+            )
+        )
+
+    return BudgetStatisticsResponse(
+        currencies=currencies,
+        total_expenses_count=sum(
+            currency.expense_count for currency in currencies
+        )
     )
 
 @router.get(

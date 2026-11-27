@@ -82,3 +82,19 @@ class CurrencyConversionResponse(BaseModel):
     converted_currency: Literal["EUR", "USD", "RUB"]
 
     exchange_rate: Decimal
+
+class BudgetCategoryStatistics(BaseModel):
+    category: str
+    amount: Decimal
+    percentage: Decimal
+    expense_count: int
+
+class BudgetCurrencyStatistics(BaseModel):
+    currency: Literal["EUR", "USD", "RUB"]
+    total_amount: Decimal
+    expense_count: int
+    categories: list[BudgetCategoryStatistics]
+
+class BudgetStatisticsResponse(BaseModel):
+    currencies: list[BudgetCurrencyStatistics]
+    total_expenses_count: int
