@@ -91,3 +91,22 @@ def test_get_weather_timeout(client, monkeypatch):
     assert response.json() == {
         "detail": "Weather service is unavailable"
     }
+
+def test_get_weather_invalid_api_response(client, monkeypatch):
+    async def mock_get_city_coordinates(city):
+        raise weather_router.WeatherAPIError(
+            "Некорректный ответ геокодирования"
+        )
+
+    monkeypatch.setattr(
+        weather_router,
+        "get_city_coordinates",
+        mock_get_city_coordinates
+    )
+
+    response = client.get("/weather/Moscow")
+
+    assert response.status_code == 502
+    assert response.json() == {
+        "detail": "Некорректный ответ геокодирования"
+    }
