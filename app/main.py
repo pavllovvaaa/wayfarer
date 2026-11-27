@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.core.exceptions import register_exception_handlers
+from app.core.logging_config import setup_logging
 from app.trips.router import router as trips_router
 from app.users.router import router as auth_router
 from app.favorites.router import router as favorites_router
@@ -17,6 +18,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
+setup_logging()
 register_exception_handlers(app)
 
 app.include_router(trips_router)
