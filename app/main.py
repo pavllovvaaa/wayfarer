@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.core.exceptions import register_exception_handlers
 from app.trips.router import router as trips_router
 from app.users.router import router as auth_router
 from app.favorites.router import router as favorites_router
@@ -15,6 +16,8 @@ app = FastAPI(
     description="Travel Planning Platform",
     version="1.0.0"
 )
+
+register_exception_handlers(app)
 
 app.include_router(trips_router)
 app.include_router(auth_router)
