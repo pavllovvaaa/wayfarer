@@ -1,12 +1,17 @@
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.users.dependencies import get_current_user
 from app.users.models import User
 from app.budget.models import Expense
-from app.budget.schemas import ExpenseCreate, ExpenseUpdate, ExpenseResponse
+from app.budget.schemas import ExpenseCreate, ExpenseUpdate, ExpenseResponse, CurrencyConversionResponse
 from app.trip_members.permissions import check_trip_access
+from app.budget.currency import CurrencyAPIError, get_exchange_rate
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Literal
+import httpx
+
 
 router = APIRouter(
     prefix="/trips/{trip_id}/expenses",
@@ -95,6 +100,59 @@ def get_expenses(
         Expense.expense_date,
         Expense.id
     ).all()
+
+@router.get(
+    "/convert",
+    response_model=CurrencyConversionResponse
+)
+async def convert_expense_currency(
+    trip_id: int,
+    amount: Decimal = Query(gt=0),
+    from_currency: Literal["EUR", "USD", "RUB"] = Query(...),
+    to_currency: Literal["EUR", "USD", "RUB"] = Query(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    check_trip_access(
+        trip_id,
+        current_user,
+        db,
+        ("owner", "editor", "viewer")
+    )
+
+    try:
+        if from_currency == to_currency:
+            rate = Decimal("1")
+        else:
+            rate = await get_exchange_rate(
+                from_currency,
+                to_currency
+            )
+
+        converted_amount = (amount * rate).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+    except CurrencyAPIError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Currency service returned an invalid response"
+        )
+
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Currency service is unavailable"
+        )
+
+    return CurrencyConversionResponse(
+        original_amount=amount,
+        original_currency=from_currency,
+        converted_amount=converted_amount,
+        converted_currency=to_currency,
+        exchange_rate=rate
+    )
 
 @router.get(
     "/{expense_id}",

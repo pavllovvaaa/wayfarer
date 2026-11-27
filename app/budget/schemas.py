@@ -73,3 +73,12 @@ class ExpenseResponse(BaseModel):
     expense_date: date
 
     model_config = ConfigDict(from_attributes=True)
+
+class CurrencyConversionResponse(BaseModel):
+    original_amount: Decimal
+    original_currency: Literal["EUR", "USD", "RUB"]
+
+    converted_amount: Decimal
+    converted_currency: Literal["EUR", "USD", "RUB"]
+
+    exchange_rate: Decimal
