@@ -1,5 +1,5 @@
 from datetime import date
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class TripRouteCreate(BaseModel):
     city: str = Field(min_length=2, max_length=100)
@@ -24,5 +24,4 @@ class TripRouteResponse(BaseModel):
     arrival_date: date
     departure_date: date
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
