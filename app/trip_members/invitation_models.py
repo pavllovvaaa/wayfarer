@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Integer, String, ForeignKey, DateTime, CheckConstraint
+from sqlalchemy import Integer, String, ForeignKey, DateTime, CheckConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
@@ -10,6 +10,13 @@ class TripInvitation(Base):
         CheckConstraint(
             "status IN ('pending', 'accepted', 'declined')",
             name="check_trip_invitation_status"
+        ),
+        Index(
+            "uq_pending_trip_invitation",
+            "trip_id",
+            "invitee_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'")
         ),
     )
 
