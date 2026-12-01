@@ -1,13 +1,18 @@
 from datetime import date
-from sqlalchemy import String, Integer, Text, Date, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 from app.trips.route_models import TripRoute
 from app.itinerary.models import ItineraryItem
 from app.budget.models import Expense
+from sqlalchemy import String, Integer, Text, Date, ForeignKey, Index
 
 class Trip(Base):
     __tablename__ = 'trips'
+
+    __table_args__ = (
+        Index("ix_trips_user_id", "user_id"),
+    )
+
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,

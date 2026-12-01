@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, String, ForeignKey, UniqueConstraint, CheckConstraint
+from sqlalchemy import Integer, String, ForeignKey, UniqueConstraint, CheckConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
@@ -15,6 +15,7 @@ class TripMember(Base):
             "role IN ('owner', 'editor', 'viewer')",
             name="check_trip_member_role"
         ),
+        Index("ix_trip_members_user_id", "user_id"),
     )
 
     id: Mapped[int] = mapped_column(

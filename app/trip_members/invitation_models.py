@@ -18,6 +18,10 @@ class TripInvitation(Base):
             unique=True,
             postgresql_where=text("status = 'pending'")
         ),
+        Index(
+            "ix_trip_invitations_invitee_id",
+            "invitee_id"
+        ),
     )
 
     id: Mapped[int] = mapped_column(

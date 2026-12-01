@@ -1,10 +1,20 @@
 from datetime import date, time
-from sqlalchemy import Integer, String, Date, Time, Text, ForeignKey
+from sqlalchemy import Integer, String, Date, Time, Text, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 class ItineraryItem(Base):
     __tablename__ = "itinerary_items"
+
+    __table_args__ = (
+        Index(
+            "ix_itinerary_trip_date_time_order",
+            "trip_id",
+            "item_date",
+            "start_time",
+            "order"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,

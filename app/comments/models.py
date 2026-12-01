@@ -1,10 +1,14 @@
-from sqlalchemy import Integer, String, ForeignKey, DateTime
+from sqlalchemy import Integer, String, ForeignKey, DateTime, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, timezone
 from app.core.database import Base
 
 class Comment(Base):
     __tablename__ = "comments"
+
+    __table_args__ = (
+        Index("ix_comments_trip_id_created_at", "trip_id", "created_at"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
