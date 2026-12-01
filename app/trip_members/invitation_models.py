@@ -1,10 +1,17 @@
 from datetime import datetime, timezone
-from sqlalchemy import Integer, String, ForeignKey, DateTime
+from sqlalchemy import Integer, String, ForeignKey, DateTime, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 class TripInvitation(Base):
     __tablename__ = "trip_invitations"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'declined')",
+            name="check_trip_invitation_status"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
