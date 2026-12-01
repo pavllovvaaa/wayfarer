@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, String, ForeignKey, UniqueConstraint
+from sqlalchemy import Integer, String, ForeignKey, UniqueConstraint, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
@@ -10,6 +10,10 @@ class TripMember(Base):
             "trip_id",
             "user_id",
             name="uq_trip_member"
+        ),
+        CheckConstraint(
+            "role IN ('owner', 'editor', 'viewer')",
+            name="check_trip_member_role"
         ),
     )
 
